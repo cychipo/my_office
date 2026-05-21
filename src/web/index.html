@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Agency OS</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <p class="eyebrow">Local Agent Orchestration</p>
+        <h1>AI Agency OS</h1>
+        <p>Giao việc cho Leader IT, quan sát Coder, Tester, Security và DevOps chạy trong terminal riêng.</p>
+      </section>
+
+      <section class="workspace">
+        <aside class="tree-card">
+          <h2>Agent Tree</h2>
+          <div class="tree">
+            <div class="node leader" data-role="Leader">Leader IT <span id="leader-status">Idle</span></div>
+            <div class="branches">
+              <div class="node" data-role="Coder">Coder <span>Idle</span></div>
+              <div class="node" data-role="Tester">Tester <span>Idle</span></div>
+              <div class="node" data-role="Security">Security <span>Idle</span></div>
+              <div class="node" data-role="DevOps">DevOps <span>Idle</span></div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="console-card">
+          <form id="task-form">
+            <label for="prompt">Yêu cầu</label>
+            <textarea id="prompt" rows="4" placeholder="VD: Fix lỗi font dự án TermX và chạy test..."></textarea>
+            <button type="submit">Dispatch Agents</button>
+          </form>
+          <div id="terminal" aria-label="Realtime agent logs"></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/vendor/xterm/lib/xterm.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
