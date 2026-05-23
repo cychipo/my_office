@@ -106,10 +106,7 @@ async function runConfig(rl?: readline.Interface) {
   const prompt = rl || readline.createInterface({ input, output });
 
   try {
-    console.log('\nCurrent role models:');
-    printRoleModels(existingConfig.roleModels);
-    console.log(`Claude settings: ${claudeSettings.path}`);
-
+    console.log(`\nClaude settings: ${claudeSettings.path}`);
     const saved = await promptForConfig(prompt, existingConfig.roleModels);
     const configPath = writeAgencyConfig({ roleModels: saved });
     console.log(`Saved config to ${configPath}`);
@@ -126,17 +123,60 @@ async function promptForConfig(
   rl: readline.Interface,
   roleModels: Record<string, string>,
 ): Promise<Record<string, string>> {
-  const roles = ['Leader', 'Coder', 'Tester', 'Security', 'DevOps'];
   const nextRoleModels = { ...roleModels };
 
-  for (const role of roles) {
-    const current = nextRoleModels[role] || '';
-    const answer = (await rl.question(`${role} model [${current || 'default'}]: `)).trim();
-    if (answer) nextRoleModels[role] = answer;
-    if (!nextRoleModels[role]) nextRoleModels[role] = current || 'sonnet';
-  }
+  while (true) {
+    console.log('\nConfigured roles/departments:');
+    printRoleModels(nextRoleModels);
+    console.log('\n1. Edit model');
+    console.log('2. Add role/department');
+    console.log('3. Delete role/department');
+    console.log('4. Save and return');
 
-  return nextRoleModels;
+    const action = (await rl.question('Select config action: ')).trim();
+    if (action === '1') {
+      await editRoleModel(rl, nextRoleModels);
+    } else if (action === '2') {
+      await addRoleModel(rl, nextRoleModels);
+    } else if (action === '3') {
+      await deleteRoleModel(rl, nextRoleModels);
+    } else if (action === '4') {
+      return nextRoleModels;
+    } else {
+      console.log('Please choose 1, 2, 3, or 4.');
+    }
+  }
+}
+
+async function editRoleModel(rl: readline.Interface, roleModels: Record<string, string>) {
+  const roles = Object.keys(roleModels);
+  const role = await chooseRole(rl, roles, 'Select role to edit: ');
+  if (!role) return;
+
+  const current = roleModels[role] || '';
+  const model = (await rl.question(`${role} model [${current}]: `)).trim();
+  if (model) roleModels[role] = model;
+}
+
+async function addRoleModel(rl: readline.Interface, roleModels: Record<string, string>) {
+  const role = (await rl.question('New role/department name: ')).trim();
+  if (!role) return;
+
+  const model = (await rl.question(`${role} model [sonnet]: `)).trim();
+  roleModels[role] = model || 'sonnet';
+}
+
+async function deleteRoleModel(rl: readline.Interface, roleModels: Record<string, string>) {
+  const role = await chooseRole(rl, Object.keys(roleModels), 'Select role to delete: ');
+  if (!role) return;
+
+  delete roleModels[role];
+}
+
+async function chooseRole(rl: readline.Interface, roles: string[], question: string) {
+  roles.forEach((role, index) => console.log(`${index + 1}. ${role}`));
+  const selected = Number((await rl.question(question)).trim());
+  return roles[selected - 1];
 }
 
 function printRoleModels(roleModels: Record<string, string>) {

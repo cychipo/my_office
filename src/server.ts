@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import open from 'open';
 import { Server as SocketServer } from 'socket.io';
-import { loadAgencyConfig } from './config/claude-settings.js';
+import { loadAgencyConfig, writeAgencyConfig } from './config/claude-settings.js';
 import { AgentExecutor } from './executor/agent-executor.js';
 import { createLeaderPlan } from './leader/planner.js';
 
@@ -35,6 +35,26 @@ export async function startServer({ port = 3000, shouldOpen = true }: StartServe
     }
   });
 
+  app.post('/api/config', (req, res) => {
+    try {
+      const roleModels = req.body?.roleModels;
+      if (!roleModels || typeof roleModels !== 'object' || Array.isArray(roleModels)) {
+        return res.status(400).json({ error: 'roleModels object is required' });
+      }
+
+      const normalized = Object.fromEntries(
+        Object.entries(roleModels)
+          .map(([role, model]) => [role.trim(), String(model).trim()])
+          .filter(([role, model]) => role && model),
+      );
+
+      const agencyConfigPath = writeAgencyConfig({ roleModels: normalized });
+      res.json({ agencyConfigPath, roleModels: normalized });
+    } catch (error) {
+      res.status(500).json({ error: getErrorMessage(error) });
+    }
+  });
+
   app.post('/api/plan', async (req, res) => {
     try {
       const prompt = String(req.body?.prompt || '').trim();
@@ -58,11 +78,10 @@ export async function startServer({ port = 3000, shouldOpen = true }: StartServe
 
       const config = safeLoadAgencyConfig();
       const plan = await createLeaderPlan(prompt, { roleModels: config.roleModels });
-      const sessions = plan.tasks
-        .sort((a, b) => Number(a.priority || 0) - Number(b.priority || 0))
-        .map((task) => executor.runTask(task));
+      const sessions = executor.runTasksByPriority(plan.tasks);
+      const responseSessions = sessions.map(({ id, cwd, status }) => ({ id, cwd, status }));
 
-      res.json({ plan, sessions });
+      res.json({ plan, sessions: responseSessions });
     } catch (error) {
       res.status(500).json({ error: getErrorMessage(error) });
     }

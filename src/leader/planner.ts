@@ -37,20 +37,11 @@ const ROLE_BY_KEYWORD = [
 ];
 
 export function createFallbackPlan(prompt: string, { projects = DEFAULT_PROJECTS, roleModels = {} }: PlannerOptions = {}): LeaderPlan {
-  const lowerPrompt = prompt.toLowerCase();
-  const project = projects.find((item) => lowerPrompt.includes(item.keyword.toLowerCase())) || projects[0];
+  const project = findProject(prompt, projects);
   const role = ROLE_BY_KEYWORD.find((item) => item.match.test(prompt))?.role || 'Coder';
 
   return {
-    tasks: [
-      {
-        role,
-        model: roleModels[role] || 'sonnet',
-        path: project.path,
-        instruction: prompt,
-        priority: 1,
-      },
-    ],
+    tasks: [normalizeTask({ role, model: roleModels[role], path: project.path, instruction: prompt, priority: 1 }, { roleModels, projects })],
   };
 }
 
@@ -80,7 +71,36 @@ export async function createLeaderPlan(prompt: string, options: PlannerOptions =
   });
 
   const content = response.choices[0]?.message?.content || '{}';
-  const plan = JSON.parse(content) as LeaderPlan;
+  const parsed = JSON.parse(content) as Partial<LeaderPlan>;
+  return normalizePlan(parsed, { roleModels, projects, fallbackInstruction: prompt });
+}
+
+export function normalizePlan(
+  plan: Partial<LeaderPlan>,
+  { roleModels = {}, projects = DEFAULT_PROJECTS, fallbackInstruction = '' }: PlannerOptions & { fallbackInstruction?: string } = {},
+): LeaderPlan {
   if (!Array.isArray(plan.tasks)) throw new Error('Leader IT returned invalid plan: tasks must be an array.');
-  return plan;
+  const tasks = plan.tasks.map((task) => normalizeTask({ ...task, instruction: task.instruction || fallbackInstruction }, { roleModels, projects }));
+  if (!tasks.length) throw new Error('Leader IT returned invalid plan: tasks cannot be empty.');
+  return { tasks };
+}
+
+function normalizeTask(task: Partial<AgentTask>, { roleModels = {}, projects = DEFAULT_PROJECTS }: PlannerOptions): AgentTask {
+  const role = String(task.role || 'Coder').trim() || 'Coder';
+  const project = task.path ? { path: String(task.path) } : findProject(String(task.instruction || ''), projects);
+  const instruction = String(task.instruction || '').trim();
+  if (!instruction) throw new Error('Leader IT returned invalid plan: instruction is required.');
+
+  return {
+    role,
+    model: String(task.model || roleModels[role] || 'sonnet').trim(),
+    path: project.path,
+    instruction,
+    priority: Number.isFinite(Number(task.priority)) ? Number(task.priority) : 1,
+  };
+}
+
+function findProject(prompt: string, projects: ProjectReference[]): ProjectReference {
+  const lowerPrompt = prompt.toLowerCase();
+  return projects.find((item) => lowerPrompt.includes(item.keyword.toLowerCase())) || projects[0] || { keyword: 'current', path: process.cwd() };
 }

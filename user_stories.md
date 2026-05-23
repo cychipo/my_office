@@ -13,15 +13,15 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** tôi có thể chọn mở Web UI, cấu hình hệ thống, hoặc thoát mà không phải nhớ nhiều câu lệnh.
 
 **Acceptance Criteria (AC):**
-* [ ] Chạy lệnh `npm install -g <tên-package>` thành công.
-* [ ] Lệnh `ai-agency start` khởi chạy backend Node.js ở cổng `5600`.
-* [ ] Sau khi backend sẵn sàng, terminal hiển thị menu tương tác gồm:
-  * [ ] `1. Mở Web UI`
-  * [ ] `2. Config`
-  * [ ] `3. Quit`
-* [ ] Khi chọn `1. Mở Web UI`, hệ thống mở trình duyệt mặc định trỏ tới `http://localhost:5600`.
-* [ ] Khi chọn `2. Config`, hệ thống mở luồng cấu hình model và các vị trí/phòng ban agent.
-* [ ] Khi chọn `3. Quit`, hệ thống dừng backend an toàn và thoát CLI.
+* [x] Chạy lệnh `npm install -g <tên-package>` thành công.
+* [x] Lệnh `ai-agency start` khởi chạy backend Node.js ở cổng `5600`.
+* [x] Sau khi backend sẵn sàng, terminal hiển thị menu tương tác gồm:
+  * [x] `1. Mở Web UI`
+  * [x] `2. Config`
+  * [x] `3. Quit`
+* [x] Khi chọn `1. Mở Web UI`, hệ thống mở trình duyệt mặc định trỏ tới `http://localhost:5600`.
+* [x] Khi chọn `2. Config`, hệ thống mở luồng cấu hình model và các vị trí/phòng ban agent.
+* [x] Khi chọn `3. Quit`, hệ thống dừng backend an toàn và thoát CLI.
 
 ### US 1.2: Tự động nhận diện cấu hình Model
 **Là** hệ thống quản lý (Core Engine),
@@ -29,9 +29,9 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** nhận diện các model hiện có (Haiku, Sonnet, Opus) và gán tự động cho các Role tương ứng.
 
 **AC:**
-* [ ] Hệ thống đọc thành công file cấu hình mặc định của Claude Code trên macOS/Linux/Windows.
-* [ ] Map các model vào các Role mặc định: `Coder -> sonnet`, `Security -> opus`, `Tester -> haiku`.
-* [ ] Báo lỗi ra terminal nếu không tìm thấy cấu hình hoặc `claude` chưa được login.
+* [x] Hệ thống đọc thành công file cấu hình mặc định của Claude Code trên macOS/Linux/Windows.
+* [x] Map các model vào các Role mặc định: `Coder -> sonnet`, `Security -> opus`, `Tester -> haiku`.
+* [x] Báo lỗi ra terminal nếu không tìm thấy cấu hình hoặc `claude` chưa được login.
 
 ### US 1.3: Cấu hình model và vị trí/phòng ban qua Terminal Menu
 **Là** người dùng,
@@ -39,11 +39,11 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** tôi có thể tùy chỉnh tổ chức AI Agency theo nhu cầu dự án.
 
 **AC:**
-* [ ] Menu `Config` cho phép xem danh sách role/phòng ban hiện có như `Leader IT`, `Coder`, `Tester`, `Security`, `DevOps`.
-* [ ] Người dùng có thể chọn model mặc định cho từng role/phòng ban (`haiku`, `sonnet`, `opus`, hoặc model tùy chỉnh).
-* [ ] Người dùng có thể thêm, sửa, xóa vị trí/phòng ban agent.
-* [ ] Cấu hình được lưu vào file local của AI Agency OS để lần chạy sau tự động nạp lại.
-* [ ] Sau khi lưu cấu hình, terminal quay lại menu chính gồm `1. Mở Web UI`, `2. Config`, `3. Quit`.
+* [x] Menu `Config` cho phép xem danh sách role/phòng ban hiện có như `Leader IT`, `Coder`, `Tester`, `Security`, `DevOps`.
+* [x] Người dùng có thể chọn model mặc định cho từng role/phòng ban (`haiku`, `sonnet`, `opus`, hoặc model tùy chỉnh).
+* [x] Người dùng có thể thêm, sửa, xóa vị trí/phòng ban agent.
+* [x] Cấu hình được lưu vào file local của AI Agency OS để lần chạy sau tự động nạp lại.
+* [x] Sau khi lưu cấu hình, terminal quay lại menu chính gồm `1. Mở Web UI`, `2. Config`, `3. Quit`.
 
 ---
 
@@ -55,9 +55,9 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** tôi dễ dàng hình dung cấu trúc tổ chức và trạng thái rảnh/bận của hệ thống.
 
 **AC:**
-* [ ] Giao diện có node gốc là "Leader IT".
-* [ ] Các node con là các Agent thực thi.
-* [ ] Mỗi node hiển thị trạng thái (Idle, Thinking, Coding, Reviewing).
+* [x] Giao diện có node gốc là "Leader IT".
+* [x] Các node con là các Agent thực thi.
+* [x] Mỗi node hiển thị trạng thái (Idle, Thinking, Coding, Reviewing).
 
 ### US 2.2: Nhập yêu cầu bằng ngôn ngữ tự nhiên
 **Là** người dùng,
@@ -65,8 +65,8 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** giao việc cho toàn bộ hệ thống mà không cần biết chính xác dự án nằm ở đường dẫn nào.
 
 **AC:**
-* [ ] Ô input hỗ trợ text đa dòng.
-* [ ] Khi submit, gửi payload về backend và hiển thị trạng thái "Leader IT đang phân tích...".
+* [x] Ô input hỗ trợ text đa dòng.
+* [x] Khi submit, gửi payload về backend và hiển thị trạng thái "Leader IT đang phân tích...".
 
 ---
 
@@ -78,9 +78,9 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** trả về một bảng phân rã công việc (Task List) theo đúng chuẩn JSON Schema (Structured Output).
 
 **AC:**
-* [ ] Sử dụng `response_format: { type: "json_object" }`.
-* [ ] Nhận diện chính xác thư mục (path) của dự án dựa trên keyword trong câu lệnh của người dùng.
-* [ ] JSON trả về phải chứa mảng `tasks`, mỗi task có: `role`, `model`, `path`, `instruction`, `priority`.
+* [x] Sử dụng `response_format: { type: "json_object" }`.
+* [x] Nhận diện chính xác thư mục (path) của dự án dựa trên keyword trong câu lệnh của người dùng.
+* [x] JSON trả về phải chứa mảng `tasks`, mỗi task có: `role`, `model`, `path`, `instruction`, `priority`.
 
 ---
 
@@ -92,8 +92,8 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** mở một môi trường làm việc độc lập cho Claude Code.
 
 **AC:**
-* [ ] Spawn thành công shell và di chuyển (cd) vào đúng `path`.
-* [ ] Kích hoạt lệnh `claude` thành công trong `node-pty`.
+* [x] Spawn thành công shell và di chuyển (cd) vào đúng `path`.
+* [x] Kích hoạt lệnh `claude` thành công trong `node-pty`.
 
 ### US 4.2: Tự động cấu hình Model và Bơm lệnh (Injecting)
 **Là** Core Engine,
@@ -101,9 +101,9 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** Agent bắt đầu làm việc đúng vai trò mà không cần thao tác tay của con người.
 
 **AC:**
-* [ ] Gửi thành công chuỗi `/model <model-tương-ứng>\n` vào stdin của terminal ảo.
-* [ ] Đợi Claude Code phản hồi (delay hoặc bắt regex stream log).
-* [ ] Gửi tiếp chuỗi `<instruction-của-task>\n` vào stdin.
+* [x] Gửi thành công chuỗi `/model <model-tương-ứng>\n` vào stdin của terminal ảo.
+* [x] Đợi Claude Code phản hồi (delay hoặc bắt regex stream log).
+* [x] Gửi tiếp chuỗi `<instruction-của-task>\n` vào stdin.
 
 ---
 
@@ -115,8 +115,8 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** tôi theo dõi sát sao quá trình code/test/sửa lỗi.
 
 **AC:**
-* [ ] Backend tóm được `stdout` từ `node-pty` và gửi qua Socket.io.
-* [ ] Frontend sử dụng `Xterm.js` hoặc component tương tự để render chính xác ANSI escape codes (đảm bảo không bị vỡ font hay mất màu).
+* [x] Backend tóm được `stdout` từ `node-pty` và gửi qua Socket.io.
+* [x] Frontend sử dụng `Xterm.js` hoặc component tương tự để render chính xác ANSI escape codes (đảm bảo không bị vỡ font hay mất màu).
 
 ### US 5.2: Thông báo hoàn thành và chuyển bước
 **Là** Core Engine,
@@ -124,5 +124,5 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 **Để** tự động kết thúc session đó và kích hoạt Agent tiếp theo theo `priority` (vd: Coder xong thì gọi Security).
 
 **AC:**
-* [ ] Xử lý logic vòng lặp đợi các task tuần tự hoặc song song an toàn.
-* [ ] Cập nhật trạng thái Node trên Web UI từ "Coding" sang "Done".
+* [x] Xử lý logic vòng lặp đợi các task tuần tự hoặc song song an toàn.
+* [x] Cập nhật trạng thái Node trên Web UI từ "Coding" sang "Done".
