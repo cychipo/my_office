@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getClaudeSettingsCandidates, mapRoleModels, readClaudeSettings } from '../src/config/claude-settings.js';
+import {
+  getAgencyConfigPath,
+  getClaudeSettingsCandidates,
+  mapRoleModels,
+  readAgencyConfig,
+  readClaudeSettings,
+  writeAgencyConfig,
+} from '../src/config/claude-settings.js';
 
 test('maps default role models and leader model from settings', () => {
   const models = mapRoleModels({ model: 'opus' });
@@ -22,7 +29,42 @@ test('reads first existing settings candidate', () => {
   assert.equal(result.settings.model, 'sonnet');
 });
 
+
 test('includes home claude path in candidates', () => {
   const candidates = getClaudeSettingsCandidates('darwin', '/Users/example');
   assert.ok(candidates.includes('/Users/example/.claude/settings.json'));
+});
+
+test('uses local agency config when present', () => {
+  const fsModule = {
+    existsSync: (filePath) => filePath === '/tmp/agency.json',
+    readFileSync: () => '{"roleModels":{"Leader":"opus","Coder":"haiku"}}',
+  };
+
+  const result = readAgencyConfig({ fsModule, configPath: '/tmp/agency.json' });
+  assert.equal(result?.roleModels.Leader, 'opus');
+  assert.equal(result?.roleModels.Coder, 'haiku');
+  assert.equal(result?.roleModels.Security, 'opus');
+});
+
+test('writes agency config to user config directory', () => {
+  const calls: string[] = [];
+  const fsModule = {
+    existsSync: () => false,
+    readFileSync: () => '',
+    mkdirSync: (filePath) => calls.push(`mkdir:${filePath}`),
+    writeFileSync: (filePath, data) => calls.push(`write:${filePath}:${data.includes('Leader')}`),
+  };
+
+  const configPath = writeAgencyConfig(
+    { roleModels: { Leader: 'sonnet', Coder: 'sonnet', Tester: 'haiku', Security: 'opus', DevOps: 'sonnet' } },
+    { fsModule, configPath: '/tmp/ai-agency/config.json' },
+  );
+
+  assert.equal(configPath, '/tmp/ai-agency/config.json');
+  assert.deepEqual(calls, ['mkdir:/tmp/ai-agency', 'write:/tmp/ai-agency/config.json:true']);
+});
+
+test('returns default config path under home directory', () => {
+  assert.equal(getAgencyConfigPath('/Users/example'), '/Users/example/.config/ai-agency-os/config.json');
 });

@@ -7,15 +7,21 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 
 ## EPIC 1: KHỞI TẠO VÀ CẤU HÌNH (CLI & CONFIG)
 
-### US 1.1: Khởi động hệ thống qua NPM
+### US 1.1: Khởi động hệ thống qua NPM và hiển thị Terminal Menu
 **Là** một Software Engineer,
-**Tôi muốn** có thể khởi động toàn bộ hệ thống (gồm cả lõi xử lý và giao diện Web) chỉ bằng một câu lệnh CLI global (vd: `ai-agency start`),
-**Để** tôi có thể bắt đầu làm việc ngay lập tức mà không phải setup môi trường phức tạp.
+**Tôi muốn** có thể khởi động toàn bộ hệ thống bằng một câu lệnh CLI global (vd: `ai-agency start`) và thấy giao diện menu trong terminal trước,
+**Để** tôi có thể chọn mở Web UI, cấu hình hệ thống, hoặc thoát mà không phải nhớ nhiều câu lệnh.
 
 **Acceptance Criteria (AC):**
 * [ ] Chạy lệnh `npm install -g <tên-package>` thành công.
-* [ ] Lệnh `ai-agency start` tự động khởi chạy backend Node.js (cổng `5600`) và Web UI.
-* [ ] Tự động mở trình duyệt mặc định trỏ tới `http://localhost:3000`.
+* [ ] Lệnh `ai-agency start` khởi chạy backend Node.js ở cổng `5600`.
+* [ ] Sau khi backend sẵn sàng, terminal hiển thị menu tương tác gồm:
+  * [ ] `1. Mở Web UI`
+  * [ ] `2. Config`
+  * [ ] `3. Quit`
+* [ ] Khi chọn `1. Mở Web UI`, hệ thống mở trình duyệt mặc định trỏ tới `http://localhost:5600`.
+* [ ] Khi chọn `2. Config`, hệ thống mở luồng cấu hình model và các vị trí/phòng ban agent.
+* [ ] Khi chọn `3. Quit`, hệ thống dừng backend an toàn và thoát CLI.
 
 ### US 1.2: Tự động nhận diện cấu hình Model
 **Là** hệ thống quản lý (Core Engine),
@@ -26,6 +32,18 @@ Một CLI & Web Framework điều phối các AI Agents (như Coder, Tester, Sec
 * [ ] Hệ thống đọc thành công file cấu hình mặc định của Claude Code trên macOS/Linux/Windows.
 * [ ] Map các model vào các Role mặc định: `Coder -> sonnet`, `Security -> opus`, `Tester -> haiku`.
 * [ ] Báo lỗi ra terminal nếu không tìm thấy cấu hình hoặc `claude` chưa được login.
+
+### US 1.3: Cấu hình model và vị trí/phòng ban qua Terminal Menu
+**Là** người dùng,
+**Tôi muốn** chọn `Config` trong terminal menu để cấu hình model và các vị trí/phòng ban agent,
+**Để** tôi có thể tùy chỉnh tổ chức AI Agency theo nhu cầu dự án.
+
+**AC:**
+* [ ] Menu `Config` cho phép xem danh sách role/phòng ban hiện có như `Leader IT`, `Coder`, `Tester`, `Security`, `DevOps`.
+* [ ] Người dùng có thể chọn model mặc định cho từng role/phòng ban (`haiku`, `sonnet`, `opus`, hoặc model tùy chỉnh).
+* [ ] Người dùng có thể thêm, sửa, xóa vị trí/phòng ban agent.
+* [ ] Cấu hình được lưu vào file local của AI Agency OS để lần chạy sau tự động nạp lại.
+* [ ] Sau khi lưu cấu hình, terminal quay lại menu chính gồm `1. Mở Web UI`, `2. Config`, `3. Quit`.
 
 ---
 

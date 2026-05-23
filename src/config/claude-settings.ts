@@ -11,14 +11,25 @@ export interface ClaudeSettings {
   [key: string]: unknown;
 }
 
+export interface AgencyConfig {
+  roleModels: RoleModels;
+}
+
 interface SettingsFileSystem {
   existsSync(filePath: string): boolean;
   readFileSync(filePath: string, encoding: BufferEncoding): string;
+  writeFileSync?(filePath: string, data: string, encoding: BufferEncoding): void;
+  mkdirSync?(filePath: string, options?: { recursive?: boolean }): void;
 }
 
 interface ReadClaudeSettingsOptions {
   fsModule?: SettingsFileSystem;
   candidates?: string[];
+}
+
+interface ReadAgencyConfigOptions {
+  fsModule?: SettingsFileSystem;
+  configPath?: string;
 }
 
 const DEFAULT_ROLE_MODELS: RoleModels = {
@@ -41,6 +52,10 @@ export function getClaudeSettingsCandidates(platform = process.platform, homeDir
   return candidates;
 }
 
+export function getAgencyConfigPath(homeDir = os.homedir()): string {
+  return path.join(homeDir, '.config', 'ai-agency-os', 'config.json');
+}
+
 export function readClaudeSettings({ fsModule = fs, candidates = getClaudeSettingsCandidates() }: ReadClaudeSettingsOptions = {}) {
   for (const filePath of candidates) {
     if (!fsModule.existsSync(filePath)) continue;
@@ -59,9 +74,43 @@ export function mapRoleModels(settings: ClaudeSettings = {}): RoleModels {
   };
 }
 
-export function loadAgencyConfig(options: ReadClaudeSettingsOptions = {}) {
+export function readAgencyConfig({ fsModule = fs, configPath = getAgencyConfigPath() }: ReadAgencyConfigOptions = {}): AgencyConfig | null {
+  if (!fsModule.existsSync(configPath)) return null;
+  const raw = fsModule.readFileSync(configPath, 'utf8');
+  const parsed = JSON.parse(raw) as Partial<AgencyConfig>;
+  return {
+    roleModels: {
+      ...DEFAULT_ROLE_MODELS,
+      ...(parsed.roleModels || {}),
+    },
+  };
+}
+
+export function writeAgencyConfig(config: AgencyConfig, { fsModule = fs, configPath = getAgencyConfigPath() }: ReadAgencyConfigOptions = {}) {
+  if (!fsModule.writeFileSync || !fsModule.mkdirSync) {
+    throw new Error('File system does not support writing agency config.');
+  }
+
+  const directory = path.dirname(configPath);
+  fsModule.mkdirSync(directory, { recursive: true });
+  fsModule.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+  return configPath;
+}
+
+export function loadAgencyConfig(options: ReadClaudeSettingsOptions & ReadAgencyConfigOptions = {}) {
+  const localConfig = readAgencyConfig(options);
+  if (localConfig) {
+    const settingsPath = options.configPath || getAgencyConfigPath();
+    return {
+      agencyConfigPath: settingsPath,
+      claudeSettingsPath: null,
+      roleModels: localConfig.roleModels,
+    };
+  }
+
   const result = readClaudeSettings(options);
   return {
+    agencyConfigPath: options.configPath || getAgencyConfigPath(),
     claudeSettingsPath: result.path,
     roleModels: mapRoleModels(result.settings),
   };

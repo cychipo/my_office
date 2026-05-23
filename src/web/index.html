@@ -7,33 +7,80 @@
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
   </head>
-  <body>
+  <body data-theme="light">
     <main class="shell">
+      <nav class="top-nav" aria-label="Primary">
+        <div class="wordmark">AI AGENCY OS</div>
+        <div class="nav-actions">
+          <div class="language-tabs" aria-label="Language selector">
+            <button type="button" class="control-button language-button" data-lang="en">EN</button>
+            <button type="button" class="control-button language-button" data-lang="vi">VI</button>
+            <button type="button" class="control-button language-button" data-lang="ja">JA</button>
+          </div>
+          <button type="button" class="control-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+            <span id="theme-icon" aria-hidden="true">☀</span>
+          </button>
+        </div>
+      </nav>
+
       <section class="hero">
-        <p class="eyebrow">Local Agent Orchestration</p>
-        <h1>AI Agency OS</h1>
-        <p>Giao việc cho Leader IT, quan sát Coder, Tester, Security và DevOps chạy trong terminal riêng.</p>
+        <div>
+          <p class="eyebrow" data-i18n="eyebrow">Leader IT Control Center</p>
+          <h1 data-i18n="heroTitle">Coordinate Claude Code agents from one trading-grade console.</h1>
+          <p class="hero-copy" data-i18n="heroCopy">Assign work to Leader IT and watch Coder, Tester, Security, and DevOps run in isolated terminals in real time.</p>
+        </div>
+        <aside class="stat-card" aria-label="System status summary">
+          <p class="stat-label" data-i18n="activePort">Active port</p>
+          <p class="stat-value">5600</p>
+        </aside>
       </section>
 
       <section class="workspace">
         <aside class="tree-card">
-          <h2>Agent Tree</h2>
-          <div class="tree">
-            <div class="node leader" data-role="Leader">Leader IT <span id="leader-status">Idle</span></div>
-            <div class="branches">
-              <div class="node" data-role="Coder">Coder <span>Idle</span></div>
-              <div class="node" data-role="Tester">Tester <span>Idle</span></div>
-              <div class="node" data-role="Security">Security <span>Idle</span></div>
-              <div class="node" data-role="DevOps">DevOps <span>Idle</span></div>
+          <div class="card-header">
+            <h2 data-i18n="agentTree">Agent Tree</h2>
+            <span class="badge" data-i18n="realtime">Realtime</span>
+          </div>
+          <div class="tree" aria-label="Agent workflow tree">
+            <div class="tree-level tree-root">
+              <div class="node leader" data-role="Leader">
+                <span class="node-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v4m0 10v4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8M3 12h4m10 0h4M5.6 18.4l2.8-2.8m7.2-7.2 2.8-2.8"/><circle cx="12" cy="12" r="4"/></svg></span>
+                <span class="node-role">Leader IT</span>
+                <span class="node-status" id="leader-status" data-status-key="Idle">Idle</span>
+              </div>
+            </div>
+            <div class="tree-connector" aria-hidden="true"></div>
+            <div class="tree-level tree-children">
+              <div class="node" data-role="Coder">
+                <span class="node-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 9 3 3-3 3m5 0h4"/><rect x="3" y="5" width="18" height="14" rx="3"/></svg></span>
+                <span class="node-role">Coder</span>
+                <span class="node-status" data-status-key="Idle">Idle</span>
+              </div>
+              <div class="node" data-role="Tester">
+                <span class="node-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 12.5 10.5 15 16 9"/><path d="M6 4h12v16H6z"/><path d="M9 4V2h6v2"/></svg></span>
+                <span class="node-role">Tester</span>
+                <span class="node-status" data-status-key="Idle">Idle</span>
+              </div>
+              <div class="node" data-role="Security">
+                <span class="node-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.2-2.8 7.4-7 10-4.2-2.6-7-5.8-7-10V6z"/><path d="m9 12 2 2 4-5"/></svg></span>
+                <span class="node-role">Security</span>
+                <span class="node-status" data-status-key="Idle">Idle</span>
+              </div>
+              <div class="node" data-role="DevOps">
+                <span class="node-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17h16"/><path d="M8 17V9l4-4 4 4v8"/><path d="M10 13h4"/><path d="M7 21h10"/></svg></span>
+                <span class="node-role">DevOps</span>
+                <span class="node-status" data-status-key="Idle">Idle</span>
+              </div>
             </div>
           </div>
         </aside>
 
         <section class="console-card">
           <form id="task-form">
-            <label for="prompt">Yêu cầu</label>
-            <textarea id="prompt" rows="4" placeholder="VD: Fix lỗi font dự án TermX và chạy test..."></textarea>
-            <button type="submit">Dispatch Agents</button>
+            <h2 class="form-title" data-i18n="dispatchTitle">Dispatch Workflow</h2>
+            <label for="prompt" data-i18n="promptLabel">Request</label>
+            <textarea id="prompt" rows="4" data-i18n-placeholder="promptPlaceholder" placeholder="Example: Fix the font issue in TermX and run tests..."></textarea>
+            <button type="submit" data-i18n="dispatchButton">Dispatch Agents</button>
           </form>
           <div id="terminal" aria-label="Realtime agent logs"></div>
         </section>
