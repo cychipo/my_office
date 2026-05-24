@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { AI_API_BASE_URL, AI_PLANNER_MODEL } from '../config/ai-api-constants.js';
 import type { RoleModels } from '../config/claude-settings.js';
 
 export interface ProjectReference {
@@ -20,6 +21,7 @@ export interface LeaderPlan {
 
 interface PlannerOptions {
   apiKey?: string;
+  apiBaseUrl?: string;
   model?: string;
   projects?: ProjectReference[];
   roleModels?: RoleModels;
@@ -45,16 +47,32 @@ export function createFallbackPlan(prompt: string, { projects = DEFAULT_PROJECTS
   };
 }
 
+export async function createLeaderChat(prompt: string, options: PlannerOptions = {}): Promise<string> {
+  const { apiKey = process.env.OPENAI_API_KEY, apiBaseUrl = AI_API_BASE_URL } = options;
+  if (!apiKey) throw new Error('AI API key is required for chat mode. Configure it in Settings.');
+
+  const client = new OpenAI({ apiKey, baseURL: apiBaseUrl });
+  const response = await client.chat.completions.create({
+    model: options.model || AI_PLANNER_MODEL,
+    messages: [
+      { role: 'system', content: 'You are Leader IT, a concise local AI Agency assistant. Answer normal chat directly. Do not create workflow plans unless asked.' },
+      { role: 'user', content: prompt },
+    ],
+  });
+
+  return extractPlannerContent(response);
+}
+
 export async function createLeaderPlan(prompt: string, options: PlannerOptions = {}): Promise<LeaderPlan> {
-  const { apiKey = process.env.OPENAI_API_KEY, roleModels = {}, projects = DEFAULT_PROJECTS } = options;
+  const { apiKey = process.env.OPENAI_API_KEY, apiBaseUrl = AI_API_BASE_URL, roleModels = {}, projects = DEFAULT_PROJECTS } = options;
 
   if (!apiKey) {
     return createFallbackPlan(prompt, { projects, roleModels });
   }
 
-  const client = new OpenAI({ apiKey });
+  const client = new OpenAI({ apiKey, baseURL: apiBaseUrl });
   const response = await client.chat.completions.create({
-    model: options.model || 'gpt-4o-mini',
+    model: options.model || AI_PLANNER_MODEL,
     response_format: { type: 'json_object' },
     messages: [
       {
@@ -70,9 +88,27 @@ export async function createLeaderPlan(prompt: string, options: PlannerOptions =
     ],
   });
 
-  const content = response.choices[0]?.message?.content || '{}';
-  const parsed = JSON.parse(content) as Partial<LeaderPlan>;
+  const content = extractPlannerContent(response);
+  const parsed = parsePlannerJson(content);
   return normalizePlan(parsed, { roleModels, projects, fallbackInstruction: prompt });
+}
+
+function extractPlannerContent(response: unknown): string {
+  const choices = (response as { choices?: Array<{ message?: { content?: unknown } }> }).choices;
+  const content = choices?.[0]?.message?.content;
+  if (typeof content === 'string' && content.trim()) return content;
+
+  throw new Error(
+    'Leader IT AI response is not OpenAI-compatible: expected choices[0].message.content. Check API base URL, model, and provider chat/completions support.',
+  );
+}
+
+function parsePlannerJson(content: string): Partial<LeaderPlan> {
+  try {
+    return JSON.parse(content) as Partial<LeaderPlan>;
+  } catch (error) {
+    throw new Error(`Leader IT returned invalid JSON: ${error instanceof Error ? error.message : 'Unknown parse error'}`);
+  }
 }
 
 export function normalizePlan(

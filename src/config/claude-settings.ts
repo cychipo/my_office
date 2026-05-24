@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { AI_API_BASE_URL, AI_PLANNER_MODEL } from './ai-api-constants.js';
 
 export type Role = 'Leader' | 'Coder' | 'Security' | 'Tester' | 'DevOps';
 export type RoleModels = Record<string, string>;
@@ -13,6 +14,10 @@ export interface ClaudeSettings {
 
 export interface AgencyConfig {
   roleModels: RoleModels;
+  aiApiBaseUrl: string;
+  aiApiKey: string;
+  aiPlannerModel: string;
+  saveDirectory: string;
 }
 
 interface SettingsFileSystem {
@@ -37,6 +42,14 @@ const DEFAULT_ROLE_MODELS: RoleModels = {
   Security: 'opus',
   Tester: 'haiku',
   DevOps: 'sonnet',
+};
+
+const DEFAULT_AGENCY_CONFIG: AgencyConfig = {
+  roleModels: DEFAULT_ROLE_MODELS,
+  aiApiBaseUrl: AI_API_BASE_URL,
+  aiApiKey: process.env.OPENAI_API_KEY || '',
+  aiPlannerModel: AI_PLANNER_MODEL,
+  saveDirectory: process.cwd(),
 };
 
 export function getClaudeSettingsCandidates(platform = process.platform, homeDir = os.homedir()): string[] {
@@ -78,23 +91,37 @@ export function readAgencyConfig({ fsModule = fs, configPath = getAgencyConfigPa
   if (!fsModule.existsSync(configPath)) return null;
   const raw = fsModule.readFileSync(configPath, 'utf8');
   const parsed = JSON.parse(raw) as Partial<AgencyConfig>;
-  return {
-    roleModels: {
-      ...DEFAULT_ROLE_MODELS,
-      ...(parsed.roleModels || {}),
-    },
-  };
+  return normalizeAgencyConfig(parsed);
 }
 
-export function writeAgencyConfig(config: AgencyConfig, { fsModule = fs, configPath = getAgencyConfigPath() }: ReadAgencyConfigOptions = {}) {
+export function writeAgencyConfig(config: Partial<AgencyConfig>, { fsModule = fs, configPath = getAgencyConfigPath() }: ReadAgencyConfigOptions = {}) {
   if (!fsModule.writeFileSync || !fsModule.mkdirSync) {
     throw new Error('File system does not support writing agency config.');
   }
 
   const directory = path.dirname(configPath);
+  const normalized = normalizeAgencyConfig(config);
   fsModule.mkdirSync(directory, { recursive: true });
-  fsModule.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+  fsModule.writeFileSync(configPath, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8');
   return configPath;
+}
+
+function normalizeAgencyConfig(config: Partial<AgencyConfig> = {}): AgencyConfig {
+  return {
+    roleModels: {
+      ...DEFAULT_ROLE_MODELS,
+      ...(config.roleModels || {}),
+    },
+    aiApiBaseUrl: normalizeConfigString(config.aiApiBaseUrl, DEFAULT_AGENCY_CONFIG.aiApiBaseUrl),
+    aiApiKey: normalizeConfigString(config.aiApiKey, DEFAULT_AGENCY_CONFIG.aiApiKey),
+    aiPlannerModel: normalizeConfigString(config.aiPlannerModel, DEFAULT_AGENCY_CONFIG.aiPlannerModel),
+    saveDirectory: normalizeConfigString(config.saveDirectory, DEFAULT_AGENCY_CONFIG.saveDirectory),
+  };
+}
+
+function normalizeConfigString(value: unknown, fallback: string): string {
+  if (value === undefined || value === null) return fallback;
+  return String(value).trim();
 }
 
 export function loadAgencyConfig(options: ReadClaudeSettingsOptions & ReadAgencyConfigOptions = {}) {
@@ -104,7 +131,7 @@ export function loadAgencyConfig(options: ReadClaudeSettingsOptions & ReadAgency
     return {
       agencyConfigPath: settingsPath,
       claudeSettingsPath: null,
-      roleModels: localConfig.roleModels,
+      ...localConfig,
     };
   }
 
@@ -112,6 +139,6 @@ export function loadAgencyConfig(options: ReadClaudeSettingsOptions & ReadAgency
   return {
     agencyConfigPath: options.configPath || getAgencyConfigPath(),
     claudeSettingsPath: result.path,
-    roleModels: mapRoleModels(result.settings),
+    ...normalizeAgencyConfig({ roleModels: mapRoleModels(result.settings) }),
   };
 }

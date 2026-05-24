@@ -38,13 +38,17 @@ test('includes home claude path in candidates', () => {
 test('uses local agency config when present', () => {
   const fsModule = {
     existsSync: (filePath) => filePath === '/tmp/agency.json',
-    readFileSync: () => '{"roleModels":{"Leader":"opus","Coder":"haiku"}}',
+    readFileSync: () => '{"roleModels":{"Leader":"opus","Coder":"haiku"},"aiApiBaseUrl":"https://ai.example/v1","aiApiKey":"secret","aiPlannerModel":"custom-planner","saveDirectory":"/tmp/output"}',
   };
 
   const result = readAgencyConfig({ fsModule, configPath: '/tmp/agency.json' });
   assert.equal(result?.roleModels.Leader, 'opus');
   assert.equal(result?.roleModels.Coder, 'haiku');
   assert.equal(result?.roleModels.Security, 'opus');
+  assert.equal(result?.aiApiBaseUrl, 'https://ai.example/v1');
+  assert.equal(result?.aiApiKey, 'secret');
+  assert.equal(result?.aiPlannerModel, 'custom-planner');
+  assert.equal(result?.saveDirectory, '/tmp/output');
 });
 
 test('writes agency config to user config directory', () => {
@@ -63,6 +67,35 @@ test('writes agency config to user config directory', () => {
 
   assert.equal(configPath, '/tmp/ai-agency/config.json');
   assert.deepEqual(calls, ['mkdir:/tmp/ai-agency', 'write:/tmp/ai-agency/config.json:true']);
+});
+
+test('writes agency API settings to local config', () => {
+  let written = '';
+  const fsModule = {
+    existsSync: () => false,
+    readFileSync: () => '',
+    mkdirSync: () => undefined,
+    writeFileSync: (_filePath, data) => {
+      written = data;
+    },
+  };
+
+  writeAgencyConfig(
+    {
+      roleModels: { Leader: 'sonnet' },
+      aiApiBaseUrl: 'https://ai.example/v1',
+      aiApiKey: 'secret-key',
+      aiPlannerModel: 'custom-model',
+      saveDirectory: '/tmp/output',
+    },
+    { fsModule, configPath: '/tmp/ai-agency/config.json' },
+  );
+
+  const parsed = JSON.parse(written);
+  assert.equal(parsed.aiApiBaseUrl, 'https://ai.example/v1');
+  assert.equal(parsed.aiApiKey, 'secret-key');
+  assert.equal(parsed.aiPlannerModel, 'custom-model');
+  assert.equal(parsed.saveDirectory, '/tmp/output');
 });
 
 test('returns default config path under home directory', () => {

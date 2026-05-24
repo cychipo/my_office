@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -53,6 +54,36 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error';
 }
 
+function spawnFallbackShell(shell: string, cwd: string): PtyProcess {
+  const child = spawn(shell, [], {
+    cwd,
+    env: process.env,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  const dataHandlers: Array<(data: string) => void> = [];
+  const exitHandlers: Array<(event: { exitCode: number }) => void> = [];
+
+  child.stdout?.on('data', (data: Buffer) => dataHandlers.forEach((handler) => handler(data.toString())));
+  child.stderr?.on('data', (data: Buffer) => dataHandlers.forEach((handler) => handler(data.toString())));
+  child.on('exit', (exitCode) => exitHandlers.forEach((handler) => handler({ exitCode: exitCode ?? 1 })));
+  child.on('error', (error) => dataHandlers.forEach((handler) => handler(`Fallback shell failed: ${getErrorMessage(error)}${os.EOL}`)));
+
+  return {
+    write(data: string) {
+      child.stdin?.write(data);
+    },
+    kill() {
+      child.kill();
+    },
+    onData(callback: (data: string) => void) {
+      dataHandlers.push(callback);
+    },
+    onExit(callback: (event: { exitCode: number }) => void) {
+      exitHandlers.push(callback);
+    },
+  };
+}
+
 export class AgentExecutor {
   private readonly io?: SocketServer;
   private readonly ptyModule: PtyModule;
@@ -105,9 +136,8 @@ export class AgentExecutor {
         env: process.env,
       });
     } catch (error) {
-      this.io?.emit('agent:log', { id, data: `Failed to start agent terminal: ${getErrorMessage(error)}${os.EOL}` });
-      finish('Failed');
-      return { id, cwd, status: 'Failed', done };
+      this.io?.emit('agent:log', { id, data: `node-pty failed (${getErrorMessage(error)}). Falling back to child_process shell.${os.EOL}` });
+      terminal = spawnFallbackShell(this.shell, cwd);
     }
 
     this.sessions.set(id, { terminal, task });

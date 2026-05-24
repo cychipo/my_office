@@ -165,13 +165,19 @@ body {
   color: var(--color-on-primary);
 }
 
-.theme-toggle {
+.theme-toggle,
+.settings-toggle {
   width: 40px;
   min-height: 40px;
   padding: 0;
   display: inline-grid;
   place-items: center;
   font-size: 18px;
+}
+
+.settings-toggle {
+  background: var(--panel-bg);
+  border-color: var(--border-color);
 }
 
 .command-center {
@@ -409,7 +415,8 @@ label {
 
 textarea,
 .role-row input,
-.role-row select {
+.role-row select,
+.settings-form input {
   width: 100%;
   border: 1px solid var(--field-border);
   border-radius: var(--radius-md);
@@ -427,6 +434,12 @@ textarea:focus,
 .role-row select:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(204, 120, 92, 0.15);
+}
+
+.command-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }
 
 button,
@@ -489,6 +502,63 @@ button:active { background: var(--color-primary-active); }
   margin: 0 0 var(--space-sm);
   color: var(--muted-text);
   font-size: 13px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--space-lg);
+  background: rgba(15, 15, 14, 0.58);
+  backdrop-filter: blur(10px);
+}
+
+.modal-backdrop[hidden] { display: none; }
+
+.settings-modal {
+  width: min(560px, 100%);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  background: var(--panel-bg);
+  padding: var(--space-xl);
+  color: var(--page-text);
+  box-shadow: 0 30px 100px rgba(20, 20, 19, 0.35);
+}
+
+.settings-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.icon-button {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--card-bg);
+  color: var(--heading-text);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.settings-form {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.folder-picker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-sm);
+}
+
+.folder-picker-row button {
+  white-space: nowrap;
 }
 
 #terminal {

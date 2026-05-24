@@ -17,6 +17,9 @@
             <button type="button" class="control-button language-button" data-lang="vi">VI</button>
             <button type="button" class="control-button language-button" data-lang="ja">JA</button>
           </div>
+          <button type="button" class="control-button settings-toggle" id="settings-toggle" aria-label="Open API settings" title="Open API settings">
+            <span aria-hidden="true">⚙</span>
+          </button>
           <button type="button" class="control-button theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
             <span id="theme-icon" aria-hidden="true">☀</span>
           </button>
@@ -85,7 +88,10 @@
             <h2 class="form-title" data-i18n="dispatchTitle">Dispatch Workflow</h2>
             <label for="prompt" data-i18n="promptLabel">Request</label>
             <textarea id="prompt" rows="6" data-i18n-placeholder="promptPlaceholder" placeholder="Example: Fix the font issue in TermX and run tests..."></textarea>
-            <button type="submit" data-i18n="dispatchButton">Dispatch Agents</button>
+            <div class="command-actions">
+              <button type="submit" data-i18n="chatButton">Chat with Leader</button>
+              <button type="button" class="secondary-button" id="dispatch-agents" data-i18n="dispatchButton">Dispatch Agents</button>
+            </div>
           </form>
         </aside>
       </section>
@@ -112,6 +118,38 @@
           <div id="terminal" aria-label="Realtime agent logs"></div>
         </section>
       </section>
+
+      <div class="modal-backdrop" id="settings-modal" hidden>
+        <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+          <div class="settings-modal-header">
+            <div>
+              <p class="config-kicker" data-i18n="settingsKicker">AI Provider</p>
+              <h2 id="settings-title" class="form-title" data-i18n="settingsTitle">API settings</h2>
+            </div>
+            <button type="button" class="icon-button" id="settings-close" aria-label="Close settings">×</button>
+          </div>
+          <form id="api-settings-form" class="settings-form">
+            <label for="ai-api-base-url" data-i18n="apiBaseUrlLabel">API base URL</label>
+            <input id="ai-api-base-url" type="url" autocomplete="off" placeholder="https://api.openai.com/v1" />
+
+            <label for="ai-api-key" data-i18n="apiKeyLabel">API key</label>
+            <input id="ai-api-key" type="password" autocomplete="off" placeholder="sk-..." />
+
+            <label for="ai-planner-model" data-i18n="plannerModelLabel">Planner model</label>
+            <input id="ai-planner-model" type="text" autocomplete="off" placeholder="gpt-4o-mini" />
+
+            <label for="save-directory" data-i18n="saveDirectoryLabel">Save directory</label>
+            <div class="folder-picker-row">
+              <input id="save-directory" type="text" autocomplete="off" readonly placeholder="/Users/example/Downloads" />
+              <button type="button" id="choose-directory" data-i18n="chooseFolderButton">Choose folder</button>
+            </div>
+
+            <p class="config-message" id="settings-message" role="status"></p>
+            <button type="submit" data-i18n="saveApiSettingsButton">Save API settings</button>
+          </form>
+        </section>
+      </div>
+
     </main>
 
     <script src="/socket.io/socket.io.js"></script>

@@ -101,7 +101,7 @@ test('agent executor streams logs and emits Done only once', async () => {
   assert.equal(logEvents.length, 1);
 });
 
-test('agent executor reports Failed when pty spawn throws', async () => {
+test('agent executor falls back to child process shell when pty spawn throws', async () => {
   const io = new EventEmitter() as EventEmitter & { events: Array<{ event: string; payload: unknown }> };
   io.events = [];
   const originalEmit = io.emit.bind(io);
@@ -111,7 +111,9 @@ test('agent executor reports Failed when pty spawn throws', async () => {
   };
   const executor = new AgentExecutor({
     io,
-    shell: '/missing-shell',
+    shell: '/bin/echo',
+    modelDelayMs: 0,
+    instructionDelayMs: 0,
     ptyModule: {
       spawn() {
         throw new Error('posix_spawnp failed');
@@ -119,15 +121,12 @@ test('agent executor reports Failed when pty spawn throws', async () => {
     },
   });
 
-  const session = executor.runTask(task());
+  const session = executor.runTask(task({ instruction: 'exit' }));
   const status = await session.done;
-  const failedUpdate = io.events.find((item) => item.event === 'agent:update' && (item.payload as { status: string }).status === 'Failed');
-  const logEvent = io.events.find((item) => item.event === 'agent:log')?.payload as { data: string } | undefined;
+  const fallbackLog = io.events.find((item) => item.event === 'agent:log' && /Falling back/.test((item.payload as { data: string }).data));
 
-  assert.equal(status, 'Failed');
-  assert.equal(session.status, 'Failed');
-  assert.ok(failedUpdate);
-  assert.match(logEvent?.data || '', /posix_spawnp failed/);
+  assert.equal(status, 'Done');
+  assert.ok(fallbackLog);
 });
 
 test('agent executor starts equal priority tasks together before later priorities', async () => {

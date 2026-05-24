@@ -11,6 +11,7 @@ const translations = {
     dispatchTitle: 'Dispatch Workflow',
     promptLabel: 'Request',
     promptPlaceholder: 'Example: Fix the font issue in TermX and run tests...',
+    chatButton: 'Chat with Leader',
     dispatchButton: 'Dispatch Agents',
     configKicker: 'Agency Settings',
     configTitle: 'Configure agent roles',
@@ -21,6 +22,15 @@ const translations = {
     configLoaded: 'Agent configuration loaded.',
     configSaved: 'Agent configuration saved.',
     configSaveFailed: 'Could not save configuration.',
+    settingsKicker: 'AI Provider',
+    settingsTitle: 'API settings',
+    apiBaseUrlLabel: 'API base URL',
+    apiKeyLabel: 'API key',
+    plannerModelLabel: 'Planner model',
+    saveDirectoryLabel: 'Save directory',
+    chooseFolderButton: 'Choose folder',
+    saveApiSettingsButton: 'Save API settings',
+    apiSettingsSaved: 'API settings saved.',
     configEmpty: 'Add at least one role before saving.',
     terminalTitle: 'Live terminal',
     ready: 'AI Agency OS ready. Submit a task to dispatch agents.',
@@ -41,8 +51,10 @@ const translations = {
     dispatchTitle: 'Điều phối Workflow',
     promptLabel: 'Yêu cầu',
     promptPlaceholder: 'VD: Fix lỗi font dự án TermX và chạy test...',
+    chatButton: 'Chat với Leader',
     dispatchButton: 'Giao việc cho Agents',
     configKicker: 'Cấu hình Agency',
+
     configTitle: 'Cấu hình vị trí agent',
     addRoleButton: 'Thêm vị trí',
     saveConfigButton: 'Lưu cấu hình',
@@ -51,6 +63,15 @@ const translations = {
     configLoaded: 'Đã tải cấu hình agent.',
     configSaved: 'Đã lưu cấu hình agent.',
     configSaveFailed: 'Không thể lưu cấu hình.',
+    settingsKicker: 'Nhà cung cấp AI',
+    settingsTitle: 'Cấu hình API',
+    apiBaseUrlLabel: 'API base URL',
+    apiKeyLabel: 'API key',
+    plannerModelLabel: 'Model lập kế hoạch',
+    saveDirectoryLabel: 'Thư mục lưu file',
+    chooseFolderButton: 'Chọn thư mục',
+    saveApiSettingsButton: 'Lưu cấu hình API',
+    apiSettingsSaved: 'Đã lưu cấu hình API.',
     configEmpty: 'Hãy thêm ít nhất một vị trí trước khi lưu.',
     terminalTitle: 'Terminal trực tiếp',
     ready: 'AI Agency OS sẵn sàng. Gửi yêu cầu để điều phối agents.',
@@ -71,6 +92,7 @@ const translations = {
     dispatchTitle: 'ワークフロー実行',
     promptLabel: '依頼内容',
     promptPlaceholder: '例: TermX のフォント不具合を修正してテストを実行...',
+    chatButton: 'Leader とチャット',
     dispatchButton: 'エージェントを実行',
     configKicker: 'エージェンシー設定',
     configTitle: 'エージェント役割を設定',
@@ -81,6 +103,15 @@ const translations = {
     configLoaded: 'エージェント設定を読み込みました。',
     configSaved: 'エージェント設定を保存しました。',
     configSaveFailed: '設定を保存できませんでした。',
+    settingsKicker: 'AI プロバイダー',
+    settingsTitle: 'API 設定',
+    apiBaseUrlLabel: 'API base URL',
+    apiKeyLabel: 'API key',
+    plannerModelLabel: 'プランナーモデル',
+    saveDirectoryLabel: '保存フォルダー',
+    chooseFolderButton: 'フォルダーを選択',
+    saveApiSettingsButton: 'API 設定を保存',
+    apiSettingsSaved: 'API 設定を保存しました。',
     configEmpty: '保存前に少なくとも 1 つの役割を追加してください。',
     terminalTitle: 'ライブターミナル',
     ready: 'AI Agency OS の準備ができました。依頼を送信してください。',
@@ -100,6 +131,7 @@ const terminal = new Terminal({
 
 const form = document.getElementById('task-form');
 const promptInput = document.getElementById('prompt');
+const dispatchAgentsButton = document.getElementById('dispatch-agents');
 const themeToggle = document.getElementById('theme-toggle');
 const themeIcon = document.getElementById('theme-icon');
 const languageButtons = document.querySelectorAll('[data-lang]');
@@ -107,10 +139,26 @@ const roleModelsContainer = document.getElementById('role-models');
 const addRoleButton = document.getElementById('add-role');
 const saveConfigButton = document.getElementById('save-config');
 const configMessage = document.getElementById('config-message');
+const settingsToggle = document.getElementById('settings-toggle');
+const settingsModal = document.getElementById('settings-modal');
+const settingsClose = document.getElementById('settings-close');
+const apiSettingsForm = document.getElementById('api-settings-form');
+const apiBaseUrlInput = document.getElementById('ai-api-base-url');
+const apiKeyInput = document.getElementById('ai-api-key');
+const plannerModelInput = document.getElementById('ai-planner-model');
+const saveDirectoryInput = document.getElementById('save-directory');
+const chooseDirectoryButton = document.getElementById('choose-directory');
+const settingsMessage = document.getElementById('settings-message');
 const savedLanguage = localStorage.getItem('ai-agency-language') || 'en';
 const savedTheme = localStorage.getItem('ai-agency-theme') || 'light';
 let currentLanguage = translations[savedLanguage] ? savedLanguage : 'en';
 let roleModels = {};
+let apiSettings = {
+  aiApiBaseUrl: 'https://api.openai.com/v1',
+  aiApiKey: '',
+  aiPlannerModel: 'gpt-4o-mini',
+  saveDirectory: '',
+};
 
 terminal.open(document.getElementById('terminal'));
 applyTheme(savedTheme);
@@ -120,27 +168,10 @@ loadConfig();
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const prompt = promptInput.value.trim();
-  if (!prompt) return;
-
-  terminal.writeln(`\r\n${t('analyzing')}`);
-  setNodeStatus('Leader', 'Thinking');
-
-  const response = await fetch('/api/run', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt }),
-  });
-
-  const payload = await response.json();
-  if (!response.ok) {
-    terminal.writeln(`\r\n${t('error')}: ${payload.error}`);
-    setNodeStatus('Leader', 'Failed');
-    return;
-  }
-
-  terminal.writeln(`\r\n${t('planCreated', { count: payload.plan.tasks.length })}`);
+  await sendLeaderChat();
 });
+
+dispatchAgentsButton.addEventListener('click', dispatchAgents);
 
 themeToggle.addEventListener('click', () => {
   const nextTheme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -161,10 +192,64 @@ addRoleButton.addEventListener('click', () => {
 });
 
 saveConfigButton.addEventListener('click', saveConfig);
+settingsToggle.addEventListener('click', openSettingsModal);
+settingsClose.addEventListener('click', closeSettingsModal);
+settingsModal.addEventListener('click', (event) => {
+  if (event.target === settingsModal) closeSettingsModal();
+});
+chooseDirectoryButton.addEventListener('click', chooseSaveDirectory);
+apiSettingsForm.addEventListener('submit', saveApiSettings);
 
 socket.on('leader:status', ({ status }) => setNodeStatus('Leader', status));
 socket.on('agent:update', (agent) => setNodeStatus(agent.role, agent.status));
 socket.on('agent:log', ({ id, data }) => terminal.write(`\r\n[${id}] ${data}`));
+
+async function sendLeaderChat() {
+  const prompt = promptInput.value.trim();
+  if (!prompt) return;
+
+  terminal.writeln(`\r\n${t('analyzing')}`);
+  setNodeStatus('Leader', 'Thinking');
+
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt }),
+  });
+
+  const payload = await response.json();
+  if (!response.ok) {
+    terminal.writeln(`\r\n${t('error')}: ${payload.error}`);
+    setNodeStatus('Leader', 'Failed');
+    return;
+  }
+
+  writeTerminalBlock('Leader IT', payload.message);
+  setNodeStatus('Leader', 'Done');
+}
+
+async function dispatchAgents() {
+  const prompt = promptInput.value.trim();
+  if (!prompt) return;
+
+  terminal.writeln(`\r\n${t('analyzing')}`);
+  setNodeStatus('Leader', 'Thinking');
+
+  const response = await fetch('/api/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt }),
+  });
+
+  const payload = await response.json();
+  if (!response.ok) {
+    terminal.writeln(`\r\n${t('error')}: ${payload.error}`);
+    setNodeStatus('Leader', 'Failed');
+    return;
+  }
+
+  terminal.writeln(`\r\n${t('planCreated', { count: payload.plan.tasks.length })}`);
+}
 
 async function loadConfig() {
   try {
@@ -172,6 +257,13 @@ async function loadConfig() {
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || t('error'));
     roleModels = payload.roleModels || {};
+    apiSettings = {
+      aiApiBaseUrl: payload.aiApiBaseUrl || apiSettings.aiApiBaseUrl,
+      aiApiKey: payload.aiApiKey || '',
+      aiPlannerModel: payload.aiPlannerModel || apiSettings.aiPlannerModel,
+      saveDirectory: payload.saveDirectory || apiSettings.saveDirectory || '',
+    };
+    populateApiSettings();
     renderRoleModels();
     setConfigMessage(t('configLoaded'), 'success');
   } catch (error) {
@@ -190,7 +282,7 @@ async function saveConfig() {
     const response = await fetch('/api/config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ roleModels: normalized }),
+      body: JSON.stringify({ roleModels: normalized, ...apiSettings }),
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || t('configSaveFailed'));
@@ -202,6 +294,75 @@ async function saveConfig() {
   }
 }
 
+function openSettingsModal() {
+  populateApiSettings();
+  settingsMessage.textContent = '';
+  settingsModal.hidden = false;
+  apiBaseUrlInput.focus();
+}
+
+function closeSettingsModal() {
+  settingsModal.hidden = true;
+}
+
+function populateApiSettings() {
+  apiBaseUrlInput.value = apiSettings.aiApiBaseUrl || '';
+  apiKeyInput.value = apiSettings.aiApiKey || '';
+  plannerModelInput.value = apiSettings.aiPlannerModel || '';
+  saveDirectoryInput.value = apiSettings.saveDirectory || '';
+}
+
+async function chooseSaveDirectory() {
+  chooseDirectoryButton.disabled = true;
+  settingsMessage.textContent = '';
+
+  try {
+    const response = await fetch('/api/select-directory', { method: 'POST' });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || t('error'));
+    saveDirectoryInput.value = payload.directory || '';
+  } catch (error) {
+    settingsMessage.textContent = `${t('error')}: ${error.message}`;
+    settingsMessage.className = 'config-message error';
+  } finally {
+    chooseDirectoryButton.disabled = false;
+  }
+}
+
+async function saveApiSettings(event) {
+  event.preventDefault();
+  const normalized = collectRoleModels();
+  apiSettings = {
+    aiApiBaseUrl: apiBaseUrlInput.value.trim(),
+    aiApiKey: apiKeyInput.value.trim(),
+    aiPlannerModel: plannerModelInput.value.trim(),
+    saveDirectory: saveDirectoryInput.value.trim(),
+  };
+
+  try {
+    const response = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roleModels: normalized, ...apiSettings }),
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || t('configSaveFailed'));
+    roleModels = payload.roleModels || normalized;
+    apiSettings = {
+      aiApiBaseUrl: payload.aiApiBaseUrl || apiSettings.aiApiBaseUrl,
+      aiApiKey: payload.aiApiKey || apiSettings.aiApiKey,
+      aiPlannerModel: payload.aiPlannerModel || apiSettings.aiPlannerModel,
+      saveDirectory: payload.saveDirectory || apiSettings.saveDirectory || '',
+    };
+    renderRoleModels();
+    setConfigMessage(t('configSaved'), 'success');
+    settingsMessage.textContent = t('apiSettingsSaved');
+    settingsMessage.className = 'config-message success';
+  } catch (error) {
+    settingsMessage.textContent = `${t('configSaveFailed')} ${error.message}`;
+    settingsMessage.className = 'config-message error';
+  }
+}
 function collectRoleModels() {
   const nextRoleModels = {};
   roleModelsContainer.querySelectorAll('.role-row').forEach((row) => {
@@ -310,6 +471,16 @@ function setConnectorStatus(role, status) {
   if (!line) return;
 
   line.classList.toggle('active', ['Thinking', 'Coding', 'Reviewing', 'Testing', 'Running'].includes(status));
+}
+
+function writeTerminalBlock(label, message) {
+  const text = String(message || '').trim();
+  terminal.writeln(`\r\n${label}:`);
+  if (!text) return;
+
+  text.split(/\r?\n/).forEach((line) => {
+    terminal.writeln(line.trimEnd());
+  });
 }
 
 function translateStatus(status) {
